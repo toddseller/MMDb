@@ -42,3 +42,25 @@ export const serverId = async () => {
   if (!machine_identifier) throw new Error('Tautulli gave no server identity')
   return machine_identifier
 }
+
+export type Item = { rating_key: string, media_type: string, title: string, year: string, summary: string }
+
+// A Plex collection belongs to one library, so a movie and a TV collection can share a name.
+export const collection = async (name: string) => {
+  const tables = await Promise.all(LIBRARIES.map((section_id) =>
+    call<{ data: { ratingKey: string, title: string, summary: string }[] }>('get_collections_table', { section_id, length: '500' })))
+  const all = tables.flatMap((table) => table.data)
+  const found = all.filter((row) => row.title.toLowerCase() === name.toLowerCase())
+  if (found.length === 0) {
+    throw new Error(`No collection called "${name}". Collections: ${[...new Set(all.map((row) => row.title))].sort().join(', ')}`)
+  }
+
+  const items: Item[] = []
+  for (const { ratingKey } of found) {
+    const { children_list = [] } = await call<{ children_list?: Item[] }>('get_children_metadata', { rating_key: ratingKey, media_type: 'collection' })
+    // Tautulli also lists nothing when it can't read a collection, so one empty half must not pass unnoticed.
+    if (children_list.length === 0) throw new Error(`"${found[0].title}" has no titles`)
+    items.push(...children_list)
+  }
+  return { title: found[0].title, summary: found.find((row) => row.summary)?.summary ?? '', items }
+}
