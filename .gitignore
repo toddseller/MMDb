@@ -62,6 +62,7 @@ chromedriver.log
 # bin/ holds Bundler binstubs, except the scripts production runs.
 bin/*
 !bin/deploy
+!bin/collection-email
 .rdb
 
 # Puma

@@ -38,7 +38,7 @@ const ViewInBrowser = ({ url, theme }: { url?: string, theme: Theme }) => url ? 
   </Text>
 ) : null
 
-const Masthead = ({ date, theme, kicker = 'Recently added' }: { date: string, theme: Theme, kicker?: string }) => (
+export const Masthead = ({ date, theme, kicker = 'Recently added' }: { date: string, theme: Theme, kicker?: string }) => (
   <Section style={{ padding: '24px 20px 8px' }}>
     <Row>
       <Column width={44} valign="middle"><Img src={LOGO} alt="MYFLIX" width={40} height={41} /></Column>
@@ -67,7 +67,7 @@ const Chip = ({ children }: { children: string }) => (
   </span>
 )
 
-const HeroCard = ({ hero, theme }: { hero?: Hero, theme: Theme }) => hero ? (
+export const HeroCard = ({ hero, theme }: { hero?: Omit<Hero, 'kind'> & { kind?: string }, theme: Theme }) => hero ? (
   <Section style={{ padding: '0 20px 24px' }}>
     <Section style={{ background: '#000000', borderRadius: 8, overflow: 'hidden' }}>
       <Link href={hero.link}>
@@ -102,9 +102,9 @@ const Tile = ({ card, theme }: { card: Card, theme: Theme }) => (
   </Link>
 )
 
-const Cards = ({ heading, cards, theme }: { heading: string, cards: Card[], theme: Theme }) => cards.length === 0 ? null : (
+export const Cards = ({ heading, cards, theme }: { heading?: string, cards: Card[], theme: Theme }) => cards.length === 0 ? null : (
   <Section style={{ padding: '0 14px 12px' }}>
-    <Text style={{ margin: '0 6px 12px', fontSize: 22, fontWeight: 'bold', color: theme.text }}>{heading}</Text>
+    {heading && <Text style={{ margin: '0 6px 12px', fontSize: 22, fontWeight: 'bold', color: theme.text }}>{heading}</Text>}
     {rows(cards).map((row, n) => (
       <Row key={n} style={{ marginBottom: 22, tableLayout: 'fixed' }}>
         {Array.from({ length: PER_ROW }, (_, i) => (
@@ -145,26 +145,37 @@ const Footer = ({ unsubscribeUrl, recipient }: FooterProps) => {
   )
 }
 
-type LayoutProps = IssueProps & { theme: Theme, kicker?: string, headline: string, previewLead: string, banner?: ReactNode }
+type FrameProps = FooterProps & { theme: Theme, preview: string, viewUrl?: string, styles?: string, edge?: string, footer?: ReactNode, children: ReactNode }
 
-export const Layout = ({ theme, kicker, headline, previewLead, banner, date, hero, movies, shows, viewUrl, unsubscribeUrl, recipient }: LayoutProps) => (
+// What every email shares around its own content.
+export const Frame = ({ theme, preview, viewUrl, unsubscribeUrl, recipient, styles, edge, footer, children }: FrameProps) => (
   <Html lang="en">
     <Head>
       <PhoneStyles />
+      {styles && <style>{styles}</style>}
     </Head>
-    <Preview>{`${previewLead} ${[...(hero ? [hero] : []), ...movies, ...shows].slice(0, 3).map((c) => c.title).join(', ')}`}</Preview>
+    <Preview>{preview}</Preview>
     <Body style={{ margin: 0, background: theme.page, fontFamily: FONT }}>
       <ViewInBrowser url={viewUrl} theme={theme} />
-      <Container style={{ maxWidth: 600, background: theme.surface }}>
-        {banner}
-        <Masthead date={date} kicker={kicker} theme={theme} />
-        <Headline title={headline} movies={movies.length + (hero?.kind === 'Movie' ? 1 : 0)}
-          shows={shows.length + (hero?.kind === 'Series' ? 1 : 0)} theme={theme} />
-        <HeroCard hero={hero} theme={theme} />
-        <Cards heading="Movies" cards={movies} theme={theme} />
-        <Cards heading="TV Shows" cards={shows} theme={theme} />
-        <Footer unsubscribeUrl={unsubscribeUrl} recipient={recipient} />
+      <Container style={{ maxWidth: 600, background: theme.surface, ...(edge && { borderLeft: edge, borderRight: edge }) }}>
+        {children}
+        {footer ?? <Footer unsubscribeUrl={unsubscribeUrl} recipient={recipient} />}
       </Container>
     </Body>
   </Html>
+)
+
+type LayoutProps = IssueProps & { theme: Theme, kicker?: string, headline: string, previewLead: string, banner?: ReactNode }
+
+export const Layout = ({ theme, kicker, headline, previewLead, banner, date, hero, movies, shows, viewUrl, unsubscribeUrl, recipient }: LayoutProps) => (
+  <Frame theme={theme} viewUrl={viewUrl} unsubscribeUrl={unsubscribeUrl} recipient={recipient}
+    preview={`${previewLead} ${[...(hero ? [hero] : []), ...movies, ...shows].slice(0, 3).map((c) => c.title).join(', ')}`}>
+    {banner}
+    <Masthead date={date} kicker={kicker} theme={theme} />
+    <Headline title={headline} movies={movies.length + (hero?.kind === 'Movie' ? 1 : 0)}
+      shows={shows.length + (hero?.kind === 'Series' ? 1 : 0)} theme={theme} />
+    <HeroCard hero={hero} theme={theme} />
+    <Cards heading="Movies" cards={movies} theme={theme} />
+    <Cards heading="TV Shows" cards={shows} theme={theme} />
+  </Frame>
 )

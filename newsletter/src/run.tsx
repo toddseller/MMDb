@@ -1,8 +1,7 @@
-import { render } from '@react-email/components'
-import { Resend } from 'resend'
 import { cards } from './cards.ts'
 import { choose } from './choose.ts'
-import { isoDate, writePage } from './page.ts'
+import { isoDate } from './page.ts'
+import { publish } from './publish.tsx'
 import { recentlyAdded } from './tautulli.ts'
 import { HOLIDAYS, REGULAR } from './templates.ts'
 
@@ -25,19 +24,10 @@ export const run = async (now: Date, issuesDir: string) => {
   const issue = { ...await cards(items), date: now.toLocaleDateString('en-US', { dateStyle: 'long' }) }
   const Template = choose(now, REGULAR, HOLIDAYS)
 
-  // Saved first, so an email never links to a page that failed to save.
-  const page = await writePage(issuesDir, now, await render(<Template {...issue} />))
-  const html = await render(<Template {...issue} viewUrl={`https://myflix.stream/newsletter/${page}`}
-    unsubscribeUrl="{{{RESEND_UNSUBSCRIBE_URL}}}" recipient="{{{contact.email}}}" />)
-
-  const { error } = await new Resend(process.env.RESEND_API_KEY).broadcasts.create({
+  const { page } = await publish(issuesDir, now, (links) => <Template {...issue} {...links} />, {
     name: `Recently added ${isoDate(now)}`,
     segmentId: process.env.RESEND_SEGMENT_ID ?? '',
-    from: 'MYFLIX Newsletter <info@myflix.stream>',
     subject: `Recently added to MYFLIX (${now.toLocaleDateString('en-US', { dateStyle: 'medium' })})`,
-    html,
-    send: true,
   })
-  if (error) throw new Error(`Resend refused the broadcast: ${error.message}`)
   console.log(`Sent ${page}`)
 }

@@ -1,6 +1,6 @@
 import { Layout, type IssueProps, type Theme } from './_parts.tsx'
 
-const theme: Theme = { page: '#ebebeb', pageText: '#6d6d6e', surface: '#ffffff', text: '#221f1f', muted: '#6d6d6e', accent: '#e50914', playBar: '#221f1f' }
+export const theme: Theme = { page: '#ebebeb', pageText: '#6d6d6e', surface: '#ffffff', text: '#221f1f', muted: '#6d6d6e', accent: '#e50914', playBar: '#221f1f' }
 
 export default function Regular(props: IssueProps) {
   return <Layout {...props} theme={theme} headline="New this week." previewLead="New on MYFLIX:" />

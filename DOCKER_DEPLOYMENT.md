@@ -104,6 +104,7 @@ Every Sunday at midnight Pacific, the `newsletter` service emails the week's Ple
 |----------|------------|
 | `RESEND_API_KEY` | A Resend key with "Full access": Resend refuses to create a broadcast with a "Sending access" key ("This API key is restricted to only send emails"). |
 | `RESEND_SEGMENT_ID` | The Resend segment whose contacts receive the issue. Readers who unsubscribe stay in it and are skipped. |
+| `RESEND_TEST_SEGMENT_ID` | A segment holding only your own address, for test sends of collection emails. Needed only for `--test`. |
 
 The job runs on Pacific time (`TZ` in `docker-compose.yml`), so issue dates and the Christmas window (Dec 1 to 26) follow the Pacific calendar although the server runs on UTC.
 
@@ -134,6 +135,31 @@ systemctl --user daemon-reload                      # after a pull that changed 
 ```bash
 cd ~/MMDb && docker compose run --rm --build -e RESEND_SEGMENT_ID=<test segment id> newsletter
 ```
+
+**Collection emails** are occasional themed emails of hand-picked titles, sent by hand and apart from the weekly issue. Make a collection in Plex first:
+
+| In Plex | In the email |
+|---------|--------------|
+| Collection title | Headline (spotlight shows it only without a summary), and the name you give the command (letter case doesn't matter) |
+| Collection summary | Hook line; optional. Write it to follow a name, such as "be naughty this Christmas!": sent copies read "Todd, be naughty..." from the contact's first name in Resend ("Friend" without one), and the browser copy capitalizes it |
+| Titles, in the collection's order | One card each |
+
+A movie collection and a TV collection with the same name are combined, movies first. Then, on onyx, preview, test, and send:
+
+```bash
+cd ~/MMDb
+bin/collection-email "Naughty List"           # publishes a preview page and prints its address; sends nothing
+bin/collection-email "Naughty List" --test    # emails RESEND_TEST_SEGMENT_ID
+bin/collection-email "Naughty List" --send    # emails every subscriber
+```
+
+| Option | Values |
+|--------|--------|
+| `--layout` | `spotlight` (default): wide titled art over a Play button, best for 3 to 6 titles. `showcase`: art beside a short blurb, alternating, for 4 to 8. `grid`: one large title and poster tiles, for long lists. |
+| `--theme` | `dark` (default), `regular`, `christmas` |
+| `--subject` | The email's subject; otherwise "<collection title> on MYFLIX" |
+
+Spotlight's "MY" letters load from `https://mmdb.online/imgs/newsletter_my.png`, so release MMDb before the first send. The command names any title it had to show with plainer artwork, or none. If an artwork lookup fails (rather than finding nothing), `--send` sends nothing; run it again. Running `--send` twice sends twice. Test sends are real broadcasts, so unsubscribing from one removes that address from the weekly issue too.
 
 **Templates** live in `newsletter/src/emails/`. `newsletter/src/templates.ts` lists the regular templates, which rotate weekly, and the holiday windows, which take over on their dates. To see them with sample data:
 
