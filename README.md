@@ -341,7 +341,7 @@ An hourly job fixes recent movies whose Plex match was changed after import and 
 
 ## Weekly Newsletter
 
-Every Sunday at midnight Pacific, a separate Node job in `newsletter/` emails the week's Plex additions, as reported by Tautulli, to a Resend segment, replacing Tautulli's own newsletter. Each title links into Plex with its TMDB poster, readers can unsubscribe, and each issue is also saved as a page on myflix.stream. Templates are React Email components in `newsletter/src/emails/`; they rotate weekly, with a Christmas template from December 1 to 26. `bin/collection-email` sends an occasional themed email built from a Plex collection, in a spotlight, showcase or grid layout. Setup, the systemd timer, test sends and collection emails are in [DOCKER_DEPLOYMENT.md](DOCKER_DEPLOYMENT.md#weekly-newsletter).
+Every Sunday at midnight Pacific, a separate Node job in `newsletter/` emails the week's Plex additions, as reported by Tautulli, to a Resend segment, replacing Tautulli's own newsletter. Each title links into Plex with its TMDB poster, readers can unsubscribe, and each issue is also saved as a page on myflix.stream. Templates are React Email components in `newsletter/src/emails/`; they rotate weekly, with a Christmas template from December 1 to 26. `bin/collection-email` sends an occasional themed email built from a Plex collection, in a spotlight, showcase or grid layout. With `--day`, it sends one day of a "12 Days of Christmas" run from the same collection. Setup, the systemd timer, test sends and collection emails are in [DOCKER_DEPLOYMENT.md](DOCKER_DEPLOYMENT.md#weekly-newsletter).
 
 ```bash
 cd newsletter

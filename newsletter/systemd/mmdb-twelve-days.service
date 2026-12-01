@@ -1,0 +1,19 @@
+[Unit]
+Description=Send today's 12 Days of Christmas email
+# Room for the first run and three hourly retries, reset well before the next morning's run.
+StartLimitIntervalSec=5h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/MMDb
+# A user unit can't order itself after the system's docker.service, and a catch-up run fires right at boot.
+ExecStartPre=/bin/sh -c 'until /usr/bin/docker info >/dev/null 2>&1; do sleep 5; done'
+# A catch-up run at boot before 8am would send today's day early, then 8am would send it again; let 8am send it.
+# %-H, as "08" and "09" are invalid octal to the shell.
+ExecCondition=/bin/sh -c '[ $$(TZ=America/Los_Angeles date +%%-H) -ge 8 ]'
+# Day 1 is December 14 on the Pacific calendar; the command refuses any day outside 1 to 12, so a stray date sends nothing.
+ExecStart=/bin/sh -c 'exec bin/collection-email "Holiday Shows" --day $$(( $$(TZ=America/Los_Angeles date +%%-d) - 13 )) --layout spotlight --theme christmas --send'
+# Every check that can fail runs before the send, so a retry can't send the day twice.
+Restart=on-failure
+RestartSec=1h
