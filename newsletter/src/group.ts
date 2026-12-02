@@ -3,7 +3,7 @@ import type { Added } from './tautulli.ts'
 // linkKey is what the card opens in Plex when it isn't the title itself, such as a show's new season.
 export type Group = { ratingKey: string, title: string, year?: string, label?: string, linkKey?: string }
 
-const showKey = (item: Added) =>
+export const showKey = (item: Added) =>
   item.media_type === 'season' ? item.parent_rating_key! :
   item.media_type === 'episode' ? item.grandparent_rating_key! : item.rating_key
 

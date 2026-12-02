@@ -1,8 +1,9 @@
 import { cards } from './cards.ts'
+import { showKey } from './group.ts'
 import { choose } from './choose.ts'
 import { isoDate } from './page.ts'
 import { publish } from './publish.tsx'
-import { recentlyAdded } from './tautulli.ts'
+import { collection, recentlyAdded } from './tautulli.ts'
 import { HOLIDAYS, REGULAR } from './templates.ts'
 
 // The week before the latest Sunday midnight, in local time: a late rerun or a catch-up after downtime then misses
@@ -15,7 +16,13 @@ const weekStart = (now: Date) => {
 }
 
 export const run = async (now: Date, issuesDir: string) => {
-  const items = await recentlyAdded(weekStart(now).getTime() / 1000)
+  // The 12 Days of Christmas emails present these titles, so the weekly issue doesn't announce them first.
+  // This run has no retry, so a lost week's issue is worse than announcing a few holiday titles.
+  const holiday = new Set(await collection('Holiday Shows').then(({ items }) => items.map((item) => item.rating_key), (error) => {
+    console.log(`Holiday Shows not read (${error.message}); nothing left out`)
+    return []
+  }))
+  const items = (await recentlyAdded(weekStart(now).getTime() / 1000)).filter((item) => !holiday.has(showKey(item)))
   if (items.length === 0) {
     console.log('Nothing was added this week; no issue sent.')
     return

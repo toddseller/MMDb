@@ -96,7 +96,7 @@ pool: ENV.fetch('DB_POOL', 5).to_i
 
 ## Weekly newsletter
 
-Every Sunday at midnight Pacific, the `newsletter` service emails the week's Plex additions through Resend and saves a browser copy of the issue that myflix.stream serves at `/newsletter/<date>-<random>.html`. It runs once and exits. The `newsletter` compose profile keeps `docker compose up` from starting it, and `bin/deploy` doesn't build it: each run builds the image from the checked-out code.
+Every Sunday at midnight Pacific, the `newsletter` service emails the week's Plex additions through Resend and saves a browser copy of the issue that myflix.stream serves at `/newsletter/<date>-<random>.html`. Titles in the "Holiday Shows" collection, and new episodes of shows in it, are left out, since the 12 Days of Christmas emails present them; if the collection can't be read, the issue goes out with nothing left out and the log says "Holiday Shows not read". It runs once and exits. The `newsletter` compose profile keeps `docker compose up` from starting it, and `bin/deploy` doesn't build it: each run builds the image from the checked-out code.
 
 **Settings** (the server's `.env`): `TAUTULLI_KEY` and `TMDB_TOKEN`, shared with the web app, plus:
 
