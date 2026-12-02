@@ -15,7 +15,21 @@ const NOW = new Date('2026-11-15T00:00:00')
 const recent = String(Math.floor(NOW.getTime() / 1000) - 3600)
 const carter = { rating_key: '1', section_id: '1', media_type: 'movie', title: 'Get Carter', year: '1971', added_at: recent }
 
-const plex = (added: unknown[]) => [
+type Collected = { rating_key: string, media_type: string }
+const stocking: Collected = { rating_key: '99', media_type: 'movie' }
+
+// "Holiday Shows" as Plex holds it: a movie half in library 1 and a TV half in library 2, each only when it has titles.
+const holidayShows = (titles: Collected[]) => {
+  const halves = { '1': titles.filter((t) => t.media_type === 'movie'), '2': titles.filter((t) => t.media_type !== 'movie') }
+  return [
+    tautulli('get_collections_table', (p) => tautulliData({ data: halves[p.get('section_id') as '1' | '2'].length
+      ? [{ ratingKey: `c${p.get('section_id')}`, title: 'Holiday Shows', summary: '' }] : [] })),
+    tautulli('get_children_metadata', (p) => tautulliData({ children_list: halves[p.get('rating_key')!.slice(1) as '1' | '2'] })),
+  ]
+}
+
+const plex = (added: unknown[], holiday: Collected[] = [stocking]) => [
+  ...holidayShows(holiday),
   tautulli('get_recently_added', () => tautulliData({ recently_added: added })),
   tautulli('get_server_identity', () => tautulliData({ machine_identifier: 'abc' })),
   tautulli('get_metadata', () => tautulliData({ guids: [] })),
@@ -102,3 +116,62 @@ test('a late run still covers the week since the Sunday midnight before the last
   assert.equal(sent.length, 1)
   assert.match(sent[0].html, /Get Carter/)
 })
+
+const krampus = { ...carter, rating_key: '2', title: 'Krampus', year: '2015' }
+const santaClauses = (n: number) => ({ rating_key: `e${n}`, section_id: '2', media_type: 'episode', title: `Chapter ${n}`,
+  parent_rating_key: '51', grandparent_rating_key: '50', grandparent_title: 'The Santa Clauses', media_index: String(n), added_at: recent })
+
+const page = async (dir: string) => readFile(join(dir, (await readdir(dir))[0]), 'utf8')
+
+test('a movie in Holiday Shows is left out of the issue', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'issues-'))
+  stubFetch(...plex([krampus, carter], [{ rating_key: '2', media_type: 'movie' }]), resend([]))
+
+  await run(NOW, dir)
+
+  const web = await page(dir)
+  assert.match(web, /Get Carter/)
+  assert.doesNotMatch(web, /Krampus/)
+})
+
+test('episodes of a show in Holiday Shows are left out of the issue', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'issues-'))
+  stubFetch(...plex([santaClauses(1), santaClauses(2), carter], [stocking, { rating_key: '50', media_type: 'show' }]), resend([]))
+
+  await run(NOW, dir)
+
+  const web = await page(dir)
+  assert.match(web, /Get Carter/)
+  assert.doesNotMatch(web, /Santa Clauses/)
+})
+
+test('a week of only Holiday Shows titles sends nothing and writes nothing', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'issues-'))
+  const sent: Broadcast[] = []
+  stubFetch(...plex([krampus], [{ rating_key: '2', media_type: 'movie' }]), resend(sent))
+
+  await run(NOW, dir)
+
+  assert.deepEqual(sent, [])
+  assert.deepEqual(await readdir(dir), [])
+})
+
+for (const [why, collectionRoutes] of [
+  ['no collection is called Holiday Shows', holidayShows([])],
+  ['Tautulli fails on the collection lookup', [tautulli('get_collections_table', () => json({}, 500))]],
+] as const) {
+  test(`when ${why}, the issue goes out with nothing left out and a warning`, async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'issues-'))
+    const sent: Broadcast[] = []
+    const lines: string[] = []
+    const log = console.log
+    console.log = (line: string) => { lines.push(line) }
+    stubFetch(...collectionRoutes, ...plex([krampus, carter]).slice(2), resend(sent))
+
+    try { await run(NOW, dir) } finally { console.log = log }
+
+    assert.equal(sent.length, 1)
+    assert.match(await page(dir), /Krampus/)
+    assert.ok(lines.some((line) => /^Holiday Shows not read \(.+\); nothing left out$/.test(line)), lines.join('\n'))
+  })
+}
