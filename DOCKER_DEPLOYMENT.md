@@ -157,9 +157,27 @@ bin/collection-email "Naughty List" --send    # emails every subscriber
 |--------|--------|
 | `--layout` | `spotlight` (default): wide titled art over a Play button, best for 3 to 6 titles. `showcase`: art beside a short blurb, alternating, for 4 to 8. `grid`: one large title and poster tiles, for long lists. |
 | `--theme` | `dark` (default), `regular`, `christmas` |
-| `--subject` | The email's subject; otherwise "<collection title> on MYFLIX" |
+| `--subject` | The email's subject; otherwise "<collection title> on MYFLIX", or with `--day` "On the 3rd day of Christmas, MYFLIX gave to me..." |
+| `--day` | 1 to 12: send one day of the 12 Days of Christmas (below) |
 
 Spotlight's "MY" letters load from `https://mmdb.online/imgs/newsletter_my.png`, so release MMDb before the first send. The command names any title it had to show with plainer artwork, or none. If an artwork lookup fails (rather than finding nothing), `--send` sends nothing; run it again. Running `--send` twice sends twice. Test sends are real broadcasts, so unsubscribing from one removes that address from the weekly issue too.
+
+**The 12 Days of Christmas** splits one collection over twelve emails in the song's pattern: day 1 sends the first title, day 2 the next two, up to twelve titles on day 12, so 78 titles in all. The collection's summary is each day's hook. When the collection is in both libraries, the shows are spread evenly among the movies, and each library's custom sort in Plex sets the order within movies and within shows, so the sort is the schedule. `--day N --send` refuses to send until the collection holds 78 titles; a preview or `--test` of any day works with fewer and prints how many are missing. Titles after the 78th are never used. Each day reads the collection when it runs, so don't edit it once the run starts: a change shifts every later day.
+
+```bash
+bin/collection-email "Holiday Shows" --day 12 --theme christmas --test   # check Christmas morning's email ahead of time
+```
+
+**The 12 Days timer** sends "Holiday Shows" to every subscriber at 8am Pacific from December 14 (day 1) to December 25, 2026 (day 12), in spotlight with the christmas theme. A failed run tries again every hour, up to three times. Install it once (retrying needs systemd 244 or later; check with `systemctl --version`):
+
+```bash
+systemctl --user link ~/MMDb/newsletter/systemd/mmdb-twelve-days.service ~/MMDb/newsletter/systemd/mmdb-twelve-days.timer
+systemctl --user enable --now mmdb-twelve-days.timer
+systemctl --user list-timers mmdb-twelve-days.timer   # should show Dec 14, 16:00 UTC next
+journalctl --user -u mmdb-twelve-days -n 50          # what the last run printed
+```
+
+If a day fails all its retries, send it by hand: `bin/collection-email "Holiday Shows" --day N --layout spotlight --theme christmas --send`. The year is in the timer's schedule, so it fires no more after December 25; `systemctl --user disable --now mmdb-twelve-days.timer` tidies it away, or stops the run early.
 
 **Templates** live in `newsletter/src/emails/`. `newsletter/src/templates.ts` lists the regular templates, which rotate weekly, and the holiday windows, which take over on their dates. To see them with sample data:
 
