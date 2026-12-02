@@ -170,3 +170,136 @@ test('a page that cannot be saved stops the run before anything is sent', async 
   await assert.rejects(runCollection(['Naughty List', '--send'], NOW, '/nonexistent/issues'), /ENOENT/)
   assert.deepEqual(sent, [])
 })
+
+const titles = (prefix: string, count: number, media_type: string) =>
+  Array.from({ length: count }, (_, i) => ({ rating_key: `${prefix}${i + 1}`, media_type, title: `${prefix}${i + 1}`, year: '2000', summary: '' }))
+
+// A "Holiday Shows" collection in both libraries; the fallback lines name each title the day used, in order.
+const holiday = (movies: number, shows = 0) => {
+  const sent: Broadcast[] = []
+  const lines: string[] = []
+  stubFetch(
+    tautulli('get_collections_table', (p) => tautulliData({ data: p.get('section_id') === '1'
+      ? [{ ratingKey: '10', title: 'Holiday Shows', summary: 'unwrap these!' }]
+      : shows ? [{ ratingKey: '20', title: 'Holiday Shows', summary: '' }] : [] })),
+    tautulli('get_children_metadata', (p) => tautulliData({ children_list: p.get('rating_key') === '10' ? titles('M', movies, 'movie') : titles('S', shows, 'show') })),
+    tautulli('get_server_identity', () => tautulliData({ machine_identifier: 'abc' })),
+    tautulli('get_metadata', () => tautulliData({ guids: [] })),
+    (url, init) => {
+      if (url.host !== 'api.resend.com') return undefined
+      sent.push(JSON.parse(String(init.body)))
+      return json({ id: 'b1' })
+    })
+  console.log = (line: string) => { lines.push(line) }
+  const used = () => lines.filter((line) => line.endsWith(': no artwork')).map((line) => line.split(':')[0])
+  return { sent, lines, used }
+}
+
+for (const [day, expected] of [['1', ['M1']], ['3', ['M4', 'M5', 'M6']]] as const) {
+  test(`day ${day} uses only its titles of the collection`, async () => {
+    const { used } = holiday(78)
+
+    await runCollection(['Holiday Shows', '--day', day], NOW, await issues())
+
+    assert.deepEqual(used(), expected)
+  })
+}
+
+for (const day of ['0', '13', 'three']) {
+  test(`day ${day} is refused without writing or sending`, async () => {
+    const dir = await issues()
+    const { sent } = holiday(78)
+
+    await assert.rejects(runCollection(['Holiday Shows', '--day', day, '--send'], NOW, dir), /day must be 1 to 12/)
+
+    assert.deepEqual(sent, [])
+    assert.deepEqual(await readdir(dir), [])
+  })
+}
+
+test('without a day every title is used, movies first', async () => {
+  const { used } = holiday(2, 1)
+
+  await runCollection(['Holiday Shows'], NOW, await issues())
+
+  assert.deepEqual(used(), ['M1', 'M2', 'S1'])
+})
+
+test('shows are spread evenly among the movies, one in every three', async () => {
+  const { used } = holiday(52, 26)
+
+  await runCollection(['Holiday Shows', '--day', '12'], NOW, await issues())
+
+  assert.deepEqual(used(), ['M45', 'M46', 'S23', 'M47', 'M48', 'S24', 'M49', 'M50', 'S25', 'M51', 'M52', 'S26'])
+})
+
+test('each library keeps its own order', async () => {
+  const { used } = holiday(3, 3)
+
+  await runCollection(['Holiday Shows', '--day', '3'], NOW, await issues())
+
+  assert.deepEqual(used(), ['S2', 'M3', 'S3'])
+})
+
+test('with movies only, the day follows the movie collection', async () => {
+  const { used } = holiday(10)
+
+  await runCollection(['Holiday Shows', '--day', '2'], NOW, await issues())
+
+  assert.deepEqual(used(), ['M2', 'M3'])
+})
+
+test('a day is not sent while the collection is short of 78 titles', async () => {
+  const dir = await issues()
+  const { sent } = holiday(70)
+
+  await assert.rejects(runCollection(['Holiday Shows', '--day', '1', '--send'], NOW, dir), /has 70 of 78 titles/)
+
+  assert.deepEqual(sent, [])
+  assert.deepEqual(await readdir(dir), [])
+})
+
+test('a short collection can still be tested, and says what is missing', async () => {
+  const { sent, lines } = holiday(40)
+
+  await runCollection(['Holiday Shows', '--day', '3', '--test'], NOW, await issues())
+
+  assert.equal(sent.length, 1)
+  assert.ok(lines.includes('Holiday Shows has 40 of 78 titles; 38 missing'), lines.join('\n'))
+})
+
+test('a day the short collection does not reach fails without writing', async () => {
+  const dir = await issues()
+  holiday(40)
+
+  await assert.rejects(runCollection(['Holiday Shows', '--day', '12'], NOW, dir), /Day 12 has no titles/)
+
+  assert.deepEqual(await readdir(dir), [])
+})
+
+test('titles after the 78th appear on no day', async () => {
+  const { used } = holiday(80)
+
+  await runCollection(['Holiday Shows', '--day', '12'], NOW, await issues())
+
+  assert.deepEqual(used(), Array.from({ length: 12 }, (_, i) => `M${67 + i}`))
+})
+
+for (const [day, ordinal] of [['1', '1st'], ['2', '2nd'], ['3', '3rd'], ['11', '11th'], ['12', '12th']]) {
+  test(`day ${day}'s subject sings the ${ordinal} day, and its broadcast is named for the day`, async () => {
+    const { sent } = holiday(78)
+
+    await runCollection(['Holiday Shows', '--day', day, '--test'], NOW, await issues())
+
+    assert.equal(sent[0].subject, `On the ${ordinal} day of Christmas, MYFLIX gave to me...`)
+    assert.equal(sent[0].name, `Holiday Shows day ${day} 2026-12-01`)
+  })
+}
+
+test('a subject the owner gives wins over the day\'s', async () => {
+  const { sent } = holiday(78)
+
+  await runCollection(['Holiday Shows', '--day', '2', '--subject', 'Two for you', '--test'], NOW, await issues())
+
+  assert.equal(sent[0].subject, 'Two for you')
+})
