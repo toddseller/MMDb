@@ -199,16 +199,16 @@ With a day and no subject given, the subject SHALL be "On the <ordinal> day of C
 - **THEN** the subject is "On the 11th day of Christmas, MYFLIX gave to me..."
 
 ### Requirement: The twelve days send themselves
-A timer on the server SHALL send "Holiday Shows" to the subscribers at 08:00 Pacific on each day from December 14 to 25, as day 1 on the 14th through day 12 on the 25th, in the spotlight layout and christmas theme. A run that fails SHALL be tried again an hour later, at most three more times.
+A timer on the server SHALL send "Holiday Shows" to the subscribers at 08:00 Pacific on each day from December 13 to 24, as day 1 on the 13th through day 12 on the 24th, in the spotlight layout and christmas theme. A run that fails SHALL be tried again an hour later, at most three more times.
 
 #### Scenario: December 16
 - **WHEN** the timer fires at 08:00 Pacific on December 16
-- **THEN** day 3 of "Holiday Shows" goes to the subscribers in spotlight and christmas colours
+- **THEN** day 4 of "Holiday Shows" goes to the subscribers in spotlight and christmas colours
 
 #### Scenario: TMDB down at 8
 - **WHEN** the 08:00 run on December 18 fails because an artwork lookup fails
-- **THEN** day 5 is tried again at about 09:00, and up to two more times after that if it keeps failing
+- **THEN** day 6 is tried again at about 09:00, and up to two more times after that if it keeps failing
 
 #### Scenario: Outside the twelve days
-- **WHEN** it is December 26 or any day before December 14
+- **WHEN** it is December 25 or any day before December 13
 - **THEN** the timer sends nothing

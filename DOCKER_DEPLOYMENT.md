@@ -165,19 +165,19 @@ Spotlight's "MY" letters load from `https://mmdb.online/imgs/newsletter_my.png`,
 **The 12 Days of Christmas** splits one collection over twelve emails in the song's pattern: day 1 sends the first title, day 2 the next two, up to twelve titles on day 12, so 78 titles in all. The collection's summary is each day's hook. When the collection is in both libraries, the shows are spread evenly among the movies, and each library's custom sort in Plex sets the order within movies and within shows, so the sort is the schedule. `--day N --send` refuses to send until the collection holds 78 titles; a preview or `--test` of any day works with fewer and prints how many are missing. Titles after the 78th are never used. Each day reads the collection when it runs, so don't edit it once the run starts: a change shifts every later day.
 
 ```bash
-bin/collection-email "Holiday Shows" --day 12 --theme christmas --test   # check Christmas morning's email ahead of time
+bin/collection-email "Holiday Shows" --day 12 --theme christmas --test   # check Christmas Eve's email ahead of time
 ```
 
-**The 12 Days timer** sends "Holiday Shows" to every subscriber at 8am Pacific from December 14 (day 1) to December 25, 2026 (day 12), in spotlight with the christmas theme. A failed run tries again every hour, up to three times. Install it once (retrying needs systemd 244 or later; check with `systemctl --version`):
+**The 12 Days timer** sends "Holiday Shows" to every subscriber at 8am Pacific from December 13 (day 1) to December 24, 2026 (day 12), in spotlight with the christmas theme. A failed run tries again every hour, up to three times. Install it once (retrying needs systemd 244 or later; check with `systemctl --version`):
 
 ```bash
 systemctl --user link ~/MMDb/newsletter/systemd/mmdb-twelve-days.service ~/MMDb/newsletter/systemd/mmdb-twelve-days.timer
 systemctl --user enable --now mmdb-twelve-days.timer
-systemctl --user list-timers mmdb-twelve-days.timer   # should show Dec 14, 16:00 UTC next
+systemctl --user list-timers mmdb-twelve-days.timer   # should show Dec 13, 16:00 UTC next
 journalctl --user -u mmdb-twelve-days -n 50          # what the last run printed
 ```
 
-If a day fails all its retries, send it by hand: `bin/collection-email "Holiday Shows" --day N --layout spotlight --theme christmas --send`. The year is in the timer's schedule, so it fires no more after December 25; `systemctl --user disable --now mmdb-twelve-days.timer` tidies it away, or stops the run early.
+If a day fails all its retries, send it by hand: `bin/collection-email "Holiday Shows" --day N --layout spotlight --theme christmas --send`. The year is in the timer's schedule, so it fires no more after December 24; `systemctl --user disable --now mmdb-twelve-days.timer` tidies it away, or stops the run early.
 
 **Templates** live in `newsletter/src/emails/`. `newsletter/src/templates.ts` lists the regular templates, which rotate weekly, and the holiday windows, which take over on their dates. To see them with sample data:
 
