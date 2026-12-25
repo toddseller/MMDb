@@ -11,10 +11,10 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.1",
     "@types/jsdom": "30.0.0",
-    "@types/node": "26.6.6",
-    "jsdom": "31.0.1",
-    "typescript": "7.0.2"
+    "@types/node": "26.6.12",
+    "jsdom": "31.3.0",
+    "typescript": "7.1.2"
   }
 }
